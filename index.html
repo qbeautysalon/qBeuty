@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Q Beauty Saloon — Online Booking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgundy: {
+              50: '#fdf2f4',
+              100: '#fce7eb',
+              600: '#9b1c36',
+              700: '#800020',
+              800: '#660019',
+              900: '#4d0013',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-burgundy-50/40 text-gray-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-burgundy-100 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="#customer" class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full bg-burgundy-700 text-white flex items-center justify-center font-bold text-sm">Q</span>
+        <div>
+          <h1 class="font-bold text-burgundy-700 leading-tight text-base sm:text-lg">Q Beauty Saloon</h1>
+          <p class="text-[11px] text-gray-500 leading-none">Online Booking System</p>
+        </div>
+      </a>
+      <div class="flex items-center gap-2">
+        <button id="authBtn" onclick="openAuthModal()" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg border border-burgundy-700 text-burgundy-700 hover:bg-burgundy-50 transition">
+          Login / Register
+        </button>
+        <a href="admin.html" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg bg-burgundy-700 text-white hover:bg-burgundy-800 transition">
+          Admin
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-8">
+
+    <!-- Welcome Banner -->
+    <section class="bg-burgundy-700 text-white rounded-2xl p-6 sm:p-8 shadow-md">
+      <h2 class="text-2xl sm:text-3xl font-bold">Glow With Confidence</h2>
+      <p class="text-burgundy-100 mt-2 text-sm sm:text-base max-w-xl">
+        Book your facial, hair, or spa treatment online in minutes. Fast confirmation directly via WhatsApp.
+      </p>
+      <div id="userGreeting" class="hidden mt-4 inline-flex items-center gap-2 bg-white/15 px-3 py-1.5 rounded-full text-xs sm:text-sm">
+        <span id="greetingText"></span>
+        <button onclick="logoutUser()" class="underline hover:text-burgundy-100 ml-1">Logout</button>
+      </div>
+    </section>
+
+    <!-- Service Menu -->
+    <section id="servicesSection">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg sm:text-xl font-bold text-burgundy-700">Our Services</h3>
+        <span class="text-xs text-gray-500">Tap a service to select</span>
+      </div>
+      <div id="serviceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Booking Form -->
+    <section id="bookingSection" class="bg-white rounded-2xl border border-burgundy-100 shadow-sm p-5 sm:p-7">
+      <h3 class="text-lg sm:text-xl font-bold text-burgundy-700 mb-1">Book an Appointment</h3>
+      <p class="text-xs sm:text-sm text-gray-500 mb-5">Fill in your details below. Booking alerts will be sent to Google Sheets &amp; WhatsApp.</p>
+
+      <form id="bookingForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Full Name *</label>
+            <input type="text" id="bName" required placeholder="e.g. Nur Insyirah"
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Phone Number *</label>
+            <input type="tel" id="bPhone" required placeholder="e.g. 019-4817362"
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Email *</label>
+            <input type="email" id="bEmail" required placeholder="e.g. name@email.com"
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Select Service *</label>
+            <select id="bService" required
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Preferred Date *</label>
+            <input type="date" id="bDate" required
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Preferred Time *</label>
+            <select id="bTime" required
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700">
+              <option value="10:00 AM">10:00 AM</option>
+              <option value="11:30 AM">11:30 AM</option>
+              <option value="02:00 PM">02:00 PM</option>
+              <option value="03:30 PM">03:30 PM</option>
+              <option value="05:00 PM">05:00 PM</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Payment / Deposit Method *</label>
+            <select id="bMethod" required
+              class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700">
+              <option value="QR Pay / DuitNow Deposit">QR Pay / DuitNow Deposit</option>
+              <option value="Online Banking Deposit">Online Banking Deposit</option>
+              <option value="Pay at Saloon">Pay at Saloon</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Upload Deposit Receipt (Optional)</label>
+            <input type="file" id="bReceipt" accept="image/*,.pdf"
+              class="w-full px-2 py-1.5 rounded-lg border border-gray-300 text-xs bg-white file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-burgundy-50 file:text-burgundy-700 hover:file:bg-burgundy-100" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Skin / Hair Type or Notes</label>
+          <textarea id="bNotes" rows="2" placeholder="e.g. Sensitive skin, dry scalp, any requests..."
+            class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:border-burgundy-700 focus:ring-1 focus:ring-burgundy-700"></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn"
+          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-burgundy-700 text-white font-semibold text-sm hover:bg-burgundy-800 transition shadow-sm">
+          Confirm Booking &amp; Send WhatsApp
+        </button>
+      </form>
+
+      <div id="bookingSuccess" class="hidden mt-4 p-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
+        Booking saved! Opening WhatsApp to notify Q Beauty Saloon...
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center text-xs text-gray-400 py-6">
+    &copy; 2026 Q Beauty Saloon. All rights reserved.
+  </footer>
+
+  <!-- Auth Modal (Login / Register) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold">&times;</button>
+      <h4 class="text-lg font-bold text-burgundy-700 mb-3">Customer Account</h4>
+
+      <div class="flex border-b border-gray-200 mb-4 text-sm">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 font-semibold text-burgundy-700 border-b-2 border-burgundy-700">Login</button>
+        <button id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2 font-medium text-gray-500">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-3">
+        <input type="email" id="lEmail" required placeholder="Email" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <input type="password" id="lPass" required placeholder="Password" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <button type="submit" class="w-full py-2 rounded-lg bg-burgundy-700 text-white font-semibold text-sm hover:bg-burgundy-800">Login</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden space-y-3">
+        <input type="text" id="rName" required placeholder="Full Name" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <input type="tel" id="rPhone" required placeholder="Phone Number" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <input type="email" id="rEmail" required placeholder="Email" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <input type="password" id="rPass" required placeholder="Password" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm" />
+        <button type="submit" class="w-full py-2 rounded-lg bg-burgundy-700 text-white font-semibold text-sm hover:bg-burgundy-800">Create Account</button>
+      </form>
+
+      <p id="authMsg" class="text-xs text-red-600 mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <script>
+    // ===== TETAPAN UTAMA (TUKAR DI SINI) =====
+    const WHATSAPP_NUMBER = '60194817362'; // Tukar kepada nombor WhatsApp salon (tanpa + atau -)
+    const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbydb3ckDsStrBeqxlimrKkuYetwF_V19BKxf263LUxz9XfIPiDSVX3CW8VPAqCynq3uDw/exec';           // Tampal Web app URL Apps Script (https://script.google.com/macros/s/.../exec)
+    // =========================================
+
+    const DEFAULT_SERVICES = [
+      { id: 1, name: 'Radiance Facial Treatment', price: 'RM 120', duration: '60 mins', desc: 'Deep cleansing & brightening glow facial.' },
+      { id: 2, name: 'Scalp Detox & Hair Wash', price: 'RM 95', duration: '45 mins', desc: 'Removes buildup and soothes itchy scalp.' },
+      { id: 3, name: 'Hydra Moisture Facial', price: 'RM 150', duration: '75 mins', desc: 'Intense hydration for dry or sensitive skin.' },
+      { id: 4, name: 'Keratin Hair Spa', price: 'RM 180', duration: '90 mins', desc: 'Smooth, silky & frizz-free hair therapy.' },
+      { id: 5, name: 'Classic Manicure & Pedicure', price: 'RM 85', duration: '60 mins', desc: 'Clean, shaped & nourished nails.' },
+      { id: 6, name: 'Aromatherapy Body Massage', price: 'RM 130', duration: '60 mins', desc: 'Full-body relaxing essential oil massage.' }
+    ];
+
+    function getServices() {
+      const saved = localStorage.getItem('qbeauty_services');
+      return saved ? JSON.parse(saved) : DEFAULT_SERVICES;
+    }
+
+    function renderServices() {
+      const services = getServices();
+      const grid = document.getElementById('serviceGrid');
+      const select = document.getElementById('bService');
+      grid.innerHTML = '';
+      select.innerHTML = '<option value="">-- Choose a service --</option>';
+
+      services.forEach(s => {
+        grid.innerHTML += `
+          <div onclick="selectService('${s.name.replace(/'/g, "\\'")}')"
+            class="bg-white border border-burgundy-100 rounded-xl p-4 shadow-sm hover:border-burgundy-700 hover:shadow transition cursor-pointer">
+            <div class="flex justify-between items-start gap-2">
+              <h4 class="font-bold text-gray-800 text-sm">${s.name}</h4>
+              <span class="text-xs font-bold text-burgundy-700 bg-burgundy-50 px-2 py-0.5 rounded-full whitespace-nowrap">${s.price}</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1.5">${s.desc || ''}</p>
+            <p class="text-[11px] text-gray-400 mt-2">${s.duration || ''}</p>
+          </div>
+        `;
+        select.innerHTML += `<option value="${s.name}">${s.name} (${s.price})</option>`;
+      });
+    }
+
+    function selectService(name) {
+      document.getElementById('bService').value = name;
+      document.getElementById('bookingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ===== Customer Auth (localStorage) =====
+    function getUsers() {
+      return JSON.parse(localStorage.getItem('qbeauty_users') || '[]');
+    }
+    function getCurrentUser() {
+      return JSON.parse(localStorage.getItem('qbeauty_current_user') || 'null');
+    }
+    function applyLoggedInUser() {
+      const user = getCurrentUser();
+      const greeting = document.getElementById('userGreeting');
+      const authBtn = document.getElementById('authBtn');
+      if (user) {
+        document.getElementById('bName').value = user.name;
+        document.getElementById('bPhone').value = user.phone;
+        document.getElementById('bEmail').value = user.email;
+        document.getElementById('greetingText').textContent = `Welcome back, ${user.name}!`;
+        greeting.classList.remove('hidden');
+        authBtn.classList.add('hidden');
+      } else {
+        greeting.classList.add('hidden');
+        authBtn.classList.remove('hidden');
+      }
+    }
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authMsg').classList.add('hidden');
+    }
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLogin').className = isLogin
+        ? 'flex-1 py-2 font-semibold text-burgundy-700 border-b-2 border-burgundy-700'
+        : 'flex-1 py-2 font-medium text-gray-500';
+      document.getElementById('tabRegister').className = !isLogin
+        ? 'flex-1 py-2 font-semibold text-burgundy-700 border-b-2 border-burgundy-700'
+        : 'flex-1 py-2 font-medium text-gray-500';
+      document.getElementById('authMsg').classList.add('hidden');
+    }
+    function logoutUser() {
+      localStorage.removeItem('qbeauty_current_user');
+      applyLoggedInUser();
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const users = getUsers();
+      const email = document.getElementById('rEmail').value.trim().toLowerCase();
+      if (users.some(u => u.email === email)) {
+        const msg = document.getElementById('authMsg');
+        msg.textContent = 'Email already registered. Please login.';
+        msg.classList.remove('hidden');
+        return;
+      }
+      const newUser = {
+        name: document.getElementById('rName').value.trim(),
+        phone: document.getElementById('rPhone').value.trim(),
+        email,
+        pass: document.getElementById('rPass').value
+      };
+      users.push(newUser);
+      localStorage.setItem('qbeauty_users', JSON.stringify(users));
+      localStorage.setItem('qbeauty_current_user', JSON.stringify(newUser));
+      closeAuthModal();
+      applyLoggedInUser();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('lEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('lPass').value;
+      const user = getUsers().find(u => u.email === email && u.pass === pass);
+      if (!user) {
+        const msg = document.getElementById('authMsg');
+        msg.textContent = 'Invalid email or password.';
+        msg.classList.remove('hidden');
+        return;
+      }
+      localStorage.setItem('qbeauty_current_user', JSON.stringify(user));
+      closeAuthModal();
+      applyLoggedInUser();
+    });
+
+    // ===== Booking Submit =====
+    document.getElementById('bookingForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      const receiptInput = document.getElementById('bReceipt');
+      const receiptName = receiptInput.files.length > 0 ? receiptInput.files[0].name : 'No file';
+
+      const bookingData = {
+        id: 'QB-' + Date.now(),
+        date: document.getElementById('bDate').value,
+        time: document.getElementById('bTime').value,
+        name: document.getElementById('bName').value.trim(),
+        phone: document.getElementById('bPhone').value.trim(),
+        email: document.getElementById('bEmail').value.trim(),
+        service: document.getElementById('bService').value,
+        method: document.getElementById('bMethod').value,
+        notes: document.getElementById('bNotes').value.trim() || '-',
+        receipt: receiptName,
+        status: 'Pending',
+        verificationStatus: 'Pending'
+      };
+
+      // 1. Simpan ke localStorage (untuk Admin Dashboard)
+      const appointments = JSON.parse(localStorage.getItem('qbeauty_appointments') || '[]');
+      appointments.unshift(bookingData);
+      localStorage.setItem('qbeauty_appointments', JSON.stringify(appointments));
+
+      // 2. Hantar ke Google Sheets
+      if (GOOGLE_SHEET_URL) {
+        try {
+          await fetch(GOOGLE_SHEET_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(bookingData)
+          });
+        } catch (err) {
+          console.error('Ralat Google Sheet:', err);
+        }
+      }
+
+      // 3. Notifikasi WhatsApp
+      const waMsg =
+        `*New Booking - Q Beauty Saloon*\n` +
+        `Name: ${bookingData.name}\n` +
+        `Phone: ${bookingData.phone}\n` +
+        `Service: ${bookingData.service}\n` +
+        `Date: ${bookingData.date} (${bookingData.time})\n` +
+        `Payment: ${bookingData.method}\n` +
+        `Receipt: ${bookingData.receipt}\n` +
+        `Notes: ${bookingData.notes}`;
+
+      document.getElementById('bookingSuccess').classList.remove('hidden');
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`, '_blank');
+
+      document.getElementById('bookingForm').reset();
+      applyLoggedInUser();
+      btn.disabled = false;
+      btn.textContent = 'Confirm Booking & Send WhatsApp';
+    });
+
+    // Init
+    renderServices();
+    applyLoggedInUser();
+  </script>
+</body>
+</html>
