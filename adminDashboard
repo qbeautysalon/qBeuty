@@ -56,14 +56,16 @@
 
   <!-- ADMIN AREA -->
   <div id="adminArea" class="hidden">
-    <!-- HEADER (Kekal sama & kemas) -->
     <header class="bg-burgundy-600 text-white shadow-sm sticky top-0 z-20">
       <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 class="text-xl font-bold">Q Beauty Saloon – Admin</h1>
-          <p class="text-xs text-burgundy-100">Owner / Staff Management Panel</p>
+          <p class="text-xs text-burgundy-100">Connected to Google Sheets</p>
         </div>
         <nav class="flex flex-wrap gap-2">
+          <button onclick="loadFromGoogleSheets()" class="bg-emerald-500 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+            Refresh Data
+          </button>
           <button onclick="switchTab('appointments')" id="btn-appointments" class="tab-active border border-white/40 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
             Appointments
           </button>
@@ -81,6 +83,7 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <div id="syncStatus" class="text-xs text-gray-500"></div>
 
       <!-- STATISTIK RINGKAS -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -102,13 +105,13 @@
         </div>
       </div>
 
-      <!-- TAB 1: APPOINTMENTS (SQL: appointments) -->
+      <!-- TAB 1: APPOINTMENTS -->
       <section id="tab-appointments" class="bg-white border border-burgundy-100 rounded-2xl shadow-sm p-5 overflow-x-auto">
         <h2 class="text-lg font-bold text-burgundy-600 mb-3">Appointments Schedule</h2>
         <table class="w-full text-sm text-left border-collapse min-w-[650px]">
           <thead>
             <tr class="bg-burgundy-50 text-burgundy-800 border-b border-burgundy-100">
-              <th class="p-3">Date & Time</th>
+              <th class="p-3">Date &amp; Time</th>
               <th class="p-3">Customer</th>
               <th class="p-3">Service</th>
               <th class="p-3">Notes</th>
@@ -120,7 +123,7 @@
         </table>
       </section>
 
-      <!-- TAB 2: DEPOSITS (SQL: deposits) -->
+      <!-- TAB 2: DEPOSITS -->
       <section id="tab-deposits" class="hidden bg-white border border-burgundy-100 rounded-2xl shadow-sm p-5 overflow-x-auto">
         <h2 class="text-lg font-bold text-burgundy-600 mb-3">Deposit Payment Verification</h2>
         <table class="w-full text-sm text-left border-collapse min-w-[650px]">
@@ -128,7 +131,7 @@
             <tr class="bg-burgundy-50 text-burgundy-800 border-b border-burgundy-100">
               <th class="p-3">Date</th>
               <th class="p-3">Customer</th>
-              <th class="p-3">Amount & Method</th>
+              <th class="p-3">Amount &amp; Method</th>
               <th class="p-3">Receipt File</th>
               <th class="p-3">Status</th>
               <th class="p-3 text-right">Verify</th>
@@ -138,7 +141,7 @@
         </table>
       </section>
 
-      <!-- TAB 3: TREATMENT HISTORY (SQL: treatment_history) -->
+      <!-- TAB 3: TREATMENT HISTORY -->
       <section id="tab-history" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="bg-white border border-burgundy-100 rounded-2xl shadow-sm p-5">
@@ -196,6 +199,7 @@
   </div>
 
   <script>
+    const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbydb3ckDsStrBeqxlimrKkuYetwF_V19BKxf263LUxz9XfIPiDSVX3CW8VPAqCynq3uDw/exec';
     const today = new Date().toISOString().split('T')[0];
 
     document.getElementById('loginForm').addEventListener('submit', function(e) {
@@ -204,27 +208,38 @@
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('adminArea').classList.remove('hidden');
         refreshAll();
+        loadFromGoogleSheets();
       } else {
         document.getElementById('loginError').classList.remove('hidden');
       }
     });
 
+    async function loadFromGoogleSheets() {
+      const statusEl = document.getElementById('syncStatus');
+      statusEl.textContent = 'Menyemak tempahan terkini dari Google Sheets...';
+      try {
+        const res = await fetch(GOOGLE_SHEET_URL);
+        const sheetData = await res.json();
+        if (Array.isArray(sheetData) && sheetData.length > 0) {
+          localStorage.setItem('qbeauty_appointments', JSON.stringify(sheetData));
+          statusEl.textContent = 'Berjaya disegerakkan dengan Google Sheets (' + sheetData.length + ' rekod).';
+          refreshAll();
+        } else {
+          statusEl.textContent = 'Tiada rekod ditemui dalam Google Sheets buat masa ini.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Nota: Tidak dapat tarik data automatik dari Google Sheets. Pastikan fungsi doGet sudah ditambah dan di-deploy sebagai New version.';
+      }
+    }
+
     function getAppointments() {
       const saved = localStorage.getItem('qbeauty_appointments');
-      if (saved) return JSON.parse(saved);
-      return [
-        { id: 1, date: today, time: '10:00 AM', name: 'Farah Nadia', phone: '013-8821902', service: 'Radiance Facial Treatment (RM68)', notes: 'Kulit sensitif', method: 'QR Pay', receipt: 'resit_farah.jpg', status: 'Verified', verificationStatus: 'Verified' },
-        { id: 2, date: today, time: '02:00 PM', name: 'Nurul Izzati', phone: '017-5541209', service: 'Traditional Muscle Massage (RM80 – RM100)', notes: '-', method: 'Bank Transfer', receipt: 'resit_nurul.jpg', status: 'Pending', verificationStatus: 'Pending' }
-      ];
+      return saved ? JSON.parse(saved) : [];
     }
 
     function getHistories() {
       const saved = localStorage.getItem('qbeauty_histories');
-      if (saved) return JSON.parse(saved);
-      return [
-        { date: '2026-12-10', name: 'Farah Nadia', phone: '013-8821902', type: 'Sensitive skin', treatment: 'Radiance Facial Treatment', product: 'Gentle Soothing Cleanser' },
-        { date: '2026-12-14', name: 'Siti Aisyah', phone: '019-7765432', type: 'Dandruff / itchy scalp', treatment: 'Scalp Detox & Hair Wash', product: 'Exclusive Ginger Shampoo' }
-      ];
+      return saved ? JSON.parse(saved) : [];
     }
 
     function switchTab(tab) {
@@ -243,38 +258,35 @@
     }
 
     function updateStatus(id, newStatus) {
-  const appointments = getAppointments();
-  const item = appointments.find(a => a.id === id);
-  if (item) {
-    item.status = newStatus;
-    item.verificationStatus = newStatus === 'Cancelled' ? 'Rejected' : newStatus;
-    localStorage.setItem('qbeauty_appointments', JSON.stringify(appointments));
+      const appointments = getAppointments();
+      const item = appointments.find(a => String(a.id) === String(id));
+      if (item) {
+        item.status = newStatus;
+        item.verificationStatus = newStatus === 'Cancelled' ? 'Rejected' : newStatus;
+        localStorage.setItem('qbeauty_appointments', JSON.stringify(appointments));
 
-    // AUTO-MASUK KE TREATMENT HISTORY BILA VERIFIED / APPROVED
-    if (newStatus === 'Verified') {
-      const histories = getHistories();
-      const alreadyExists = histories.some(h =>
-        h.date === item.date &&
-        h.phone === item.phone &&
-        h.treatment === item.service
-      );
-
-      if (!alreadyExists) {
-        histories.unshift({
-          date: item.date,
-          name: item.name,
-          phone: item.phone,
-          type: item.notes && item.notes !== '-' ? item.notes : 'Belum direkod',
-          treatment: item.service,
-          product: 'Belum direkod'
-        });
-        localStorage.setItem('qbeauty_histories', JSON.stringify(histories));
+        if (newStatus === 'Verified') {
+          const histories = getHistories();
+          const alreadyExists = histories.some(h =>
+            h.date === item.date &&
+            h.phone === item.phone &&
+            h.treatment === item.service
+          );
+          if (!alreadyExists) {
+            histories.unshift({
+              date: item.date,
+              name: item.name,
+              phone: item.phone,
+              type: item.notes && item.notes !== '-' ? item.notes : 'Belum direkod',
+              treatment: item.service,
+              product: 'Belum direkod'
+            });
+            localStorage.setItem('qbeauty_histories', JSON.stringify(histories));
+          }
+        }
+        refreshAll();
       }
     }
-
-    refreshAll();
-  }
-}
 
     function refreshAll() {
       const appointments = getAppointments();
@@ -282,6 +294,11 @@
       const depBody = document.getElementById('depositsTable');
       appBody.innerHTML = '';
       depBody.innerHTML = '';
+
+      if (appointments.length === 0) {
+        appBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-400">Tiada tempahan lagi.</td></tr>';
+        depBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-400">Tiada rekod deposit lagi.</td></tr>';
+      }
 
       appointments.forEach(a => {
         const badge = a.status === 'Verified'
@@ -298,8 +315,8 @@
             <td class="p-3 text-xs text-gray-600">${a.notes || '-'}</td>
             <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${a.status}</span></td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="updateStatus(${a.id}, 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Verify</button>
-              <button onclick="updateStatus(${a.id}, 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded-lg">Cancel</button>
+              <button onclick="updateStatus('${a.id}', 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Verify</button>
+              <button onclick="updateStatus('${a.id}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded-lg">Cancel</button>
             </td>
           </tr>
         `;
@@ -312,8 +329,8 @@
             <td class="p-3 text-xs text-burgundy-700">${a.receipt || '-'}</td>
             <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${a.verificationStatus || a.status}</span></td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="updateStatus(${a.id}, 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Approve</button>
-              <button onclick="updateStatus(${a.id}, 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded-lg">Reject</button>
+              <button onclick="updateStatus('${a.id}', 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Approve</button>
+              <button onclick="updateStatus('${a.id}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded-lg">Reject</button>
             </td>
           </tr>
         `;
@@ -345,24 +362,24 @@
     });
 
     function renderHistory() {
-  const q = document.getElementById('searchHistory').value.toLowerCase();
-  const histories = getHistories();
-  const tbody = document.getElementById('historyTable');
-  tbody.innerHTML = '';
-  histories
-    .filter(h => h.name.toLowerCase().includes(q) || h.phone.includes(q))
-    .forEach(h => {
-      tbody.innerHTML += `
-        <tr class="hover:bg-gray-50">
-          <td class="p-3 text-gray-500 whitespace-nowrap">${h.date}</td>
-          <td class="p-3 font-medium">${h.name}<br><span class="text-xs text-gray-500 font-normal">${h.phone}</span></td>
-          <td class="p-3">${h.type}</td>
-          <td class="p-3">${h.treatment}</td>
-          <td class="p-3 text-burgundy-700 font-medium">${h.product}</td>
-        </tr>
-      `;
-    });
-}
+      const q = document.getElementById('searchHistory').value.toLowerCase();
+      const histories = getHistories();
+      const tbody = document.getElementById('historyTable');
+      tbody.innerHTML = '';
+      histories
+        .filter(h => h.name.toLowerCase().includes(q) || h.phone.includes(q))
+        .forEach(h => {
+          tbody.innerHTML += `
+            <tr class="hover:bg-gray-50">
+              <td class="p-3 text-gray-500 whitespace-nowrap">${h.date}</td>
+              <td class="p-3 font-medium">${h.name}<br><span class="text-xs text-gray-500 font-normal">${h.phone}</span></td>
+              <td class="p-3">${h.type}</td>
+              <td class="p-3">${h.treatment}</td>
+              <td class="p-3 text-burgundy-700 font-medium">${h.product}</td>
+            </tr>
+          `;
+        });
+    }
   </script>
 </body>
 </html>
