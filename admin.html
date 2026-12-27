@@ -220,15 +220,18 @@
     }
 
     // Jana pautan WhatsApp Reminder untuk pelanggan (FR09)
-    function openWhatsAppReminder(phone, name, service, date, time) {
-      const cleanPhone = String(phone).replace(/[^0-9]/g, '').replace(/^0/, '60');
-      const msg = encodeURIComponent(
-        `Hi ${name}, ini adalah peringatan mesra untuk temujanji anda di Q Beauty Saloon.\n\n` +
-        `Servis: ${service}\nTarikh: ${date}\nMasa: ${time}\n\n` +
-        `Sila balas YES untuk sahkan kehadiran atau CANCEL jika ingin batalkan. Terima kasih!`
-      );
-      window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
-    }
+   function openWhatsAppReminder(phone, name, service, date, time) {
+  const cleanPhone = String(phone).replace(/[^0-9]/g, '').replace(/^0/, '60');
+  const msg =
+    `Hi ${name}, ini adalah peringatan mesra untuk temujanji anda di Q Beauty Saloon.\n\n` +
+    `Servis: ${service}\nTarikh: ${date}\nMasa: ${time}\n\n` +
+    `Sila balas YES untuk sahkan kehadiran atau CANCEL jika ingin batalkan. Terima kasih!`;
+
+  window.open(
+    `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`,
+    '_blank'
+  );
+}
 
     document.getElementById('loginForm').addEventListener('submit', function(e) {
       e.preventDefault();
