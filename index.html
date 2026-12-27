@@ -417,6 +417,60 @@
       btn.textContent = 'Confirm Booking & Send WhatsApp';
     });
 
+    // ===== FR04: Auto-Semak & Kunci Slot Masa Yang Sudah Penuh =====
+    const ALL_TIME_SLOTS = ['10:00 AM', '11:30 AM', '02:00 PM', '03:30 PM', '05:00 PM'];
+    let bookedSlotsCache = [];
+
+    async function fetchBookedSlots() {
+      if (!GOOGLE_SHEET_URL) return;
+      try {
+        const res = await fetch(GOOGLE_SHEET_URL);
+        if (res.ok) {
+          bookedSlotsCache = await res.json();
+          updateAvailableTimes();
+        }
+      } catch (err) {
+        console.error('Gagal semak slot:', err);
+      }
+    }
+
+    function updateAvailableTimes() {
+      const selectedDate = document.getElementById('bDate').value;
+      const timeSelect = document.getElementById('bTime');
+      const currentVal = timeSelect.value;
+
+      timeSelect.innerHTML = '';
+
+      ALL_TIME_SLOTS.forEach(slot => {
+        const isTaken = bookedSlotsCache.some(b =>
+          String(b.date || '').trim() === String(selectedDate || '').trim() &&
+          String(b.time || '').trim() === slot &&
+          String(b.status || 'Pending').trim().toLowerCase() !== 'cancelled'
+        );
+
+        const opt = document.createElement('option');
+        opt.value = slot;
+        if (isTaken) {
+          opt.disabled = true;
+          opt.textContent = `${slot} (Booked / Full)`;
+        } else {
+          opt.textContent = slot;
+        }
+        timeSelect.appendChild(opt);
+      });
+
+      // Pilih slot pertama yang masih kosong jika slot sebelum ini sudah penuh
+      const firstAvailable = Array.from(timeSelect.options).find(o => !o.disabled);
+      if (firstAvailable) {
+        timeSelect.value = (Array.from(timeSelect.options).some(o => o.value === currentVal && !o.disabled))
+          ? currentVal
+          : firstAvailable.value;
+      }
+    }
+
+    document.getElementById('bDate').addEventListener('change', updateAvailableTimes);
+    fetchBookedSlots();
+
     // Init
     renderServices();
     applyLoggedInUser();
