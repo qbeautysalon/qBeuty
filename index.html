@@ -325,14 +325,40 @@
     });
 
     // ===== Booking Submit =====
+   // Helper: Baca fail resit sebagai Base64
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64String = reader.result.split(',')[1];
+          resolve(base64String);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ===== Booking Submit =====
     document.getElementById('bookingForm').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = 'Sending...';
+      btn.textContent = 'Uploading & Sending...';
 
       const receiptInput = document.getElementById('bReceipt');
-      const receiptName = receiptInput.files.length > 0 ? receiptInput.files[0].name : 'No file';
+      const file = receiptInput.files.length > 0 ? receiptInput.files[0] : null;
+      const receiptName = file ? file.name : 'No file';
+      let receiptBase64 = '';
+      let receiptMimeType = '';
+
+      if (file) {
+        try {
+          receiptBase64 = await readFileAsBase64(file);
+          receiptMimeType = file.type || 'image/jpeg';
+        } catch (err) {
+          console.error('Gagal baca fail resit:', err);
+        }
+      }
 
       const bookingData = {
         id: 'QB-' + Date.now(),
@@ -345,16 +371,19 @@
         method: document.getElementById('bMethod').value,
         notes: document.getElementById('bNotes').value.trim() || '-',
         receipt: receiptName,
+        receiptBase64: receiptBase64,
+        receiptMimeType: receiptMimeType,
         status: 'Pending',
         verificationStatus: 'Pending'
       };
 
-      // 1. Simpan ke localStorage (untuk Admin Dashboard)
+      // 1. Simpan ke localStorage (buang base64 supaya tak penuhkan memori browser)
+      const localCopy = { ...bookingData, receiptBase64: '', receiptMimeType: '' };
       const appointments = JSON.parse(localStorage.getItem('qbeauty_appointments') || '[]');
-      appointments.unshift(bookingData);
+      appointments.unshift(localCopy);
       localStorage.setItem('qbeauty_appointments', JSON.stringify(appointments));
 
-      // 2. Hantar ke Google Sheets
+      // 2. Hantar ke Google Sheets + Google Drive
       if (GOOGLE_SHEET_URL) {
         try {
           await fetch(GOOGLE_SHEET_URL, {
