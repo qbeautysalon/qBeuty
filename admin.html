@@ -221,7 +221,13 @@
 
     // Jana pautan WhatsApp Reminder untuk pelanggan (FR09)
    function openWhatsAppReminder(phone, name, service, date, time) {
-  const cleanPhone = String(phone).replace(/[^0-9]/g, '').replace(/^0/, '60');
+  let cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+  if (cleanPhone.startsWith('0')) {
+    cleanPhone = '60' + cleanPhone.slice(1);
+  } else if (!cleanPhone.startsWith('60') && cleanPhone.length >= 8) {
+    cleanPhone = '60' + cleanPhone;
+  }
+
   const msg =
     `Hi ${name}, ini adalah peringatan mesra untuk temujanji anda di Q Beauty Saloon.\n\n` +
     `Servis: ${service}\nTarikh: ${date}\nMasa: ${time}\n\n` +
@@ -232,7 +238,6 @@
     '_blank'
   );
 }
-
     document.getElementById('loginForm').addEventListener('submit', function(e) {
       e.preventDefault();
       if (document.getElementById('adminPass').value === 'admin123') {
