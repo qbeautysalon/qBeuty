@@ -370,7 +370,12 @@
             <td class="p-3 text-gray-500">${a.date}</td>
             <td class="p-3 font-medium">${a.name}<br><span class="text-xs text-gray-500">${a.phone}</span></td>
             <td class="p-3">RM20.00<br><span class="text-xs text-gray-500">${a.method}</span></td>
-            <td class="p-3 text-xs text-burgundy-700">${a.receipt || '-'}</td>
+           <td class="p-3 text-xs">
+              ${a.receipt && String(a.receipt).startsWith('http')
+                ? `<a href="${a.receipt}" target="_blank" class="bg-burgundy-50 text-burgundy-700 hover:bg-burgundy-100 border border-burgundy-200 px-2.5 py-1 rounded-lg font-medium inline-block">View Receipt</a>`
+                : `<span class="text-gray-500">${a.receipt || '-'}</span>`
+              }
+            </td>
             <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${a.verificationStatus || a.status}</span></td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
               <button onclick="updateStatus('${a.id}', 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Approve</button>
