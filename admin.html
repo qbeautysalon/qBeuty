@@ -108,7 +108,7 @@
       <!-- TAB 1: APPOINTMENTS -->
       <section id="tab-appointments" class="bg-white border border-burgundy-100 rounded-2xl shadow-sm p-5 overflow-x-auto">
         <h2 class="text-lg font-bold text-burgundy-600 mb-3">Appointments Schedule</h2>
-        <table class="w-full text-sm text-left border-collapse min-w-[650px]">
+        <table class="w-full text-sm text-left border-collapse min-w-[700px]">
           <thead>
             <tr class="bg-burgundy-50 text-burgundy-800 border-b border-burgundy-100">
               <th class="p-3">Date &amp; Time</th>
@@ -202,6 +202,34 @@
     const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbydb3ckDsStrBeqxlimrKkuYetwF_V19BKxf263LUxz9XfIPiDSVX3CW8VPAqCynq3uDw/exec';
     const today = new Date().toISOString().split('T')[0];
 
+    // Hantar status Verify / Cancel terus ke Google Sheets (FR03, FR07, FR11)
+    async function syncStatusToSheet(bookingId, newStatus) {
+      try {
+        await fetch(GOOGLE_SHEET_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: JSON.stringify({
+            action: 'updateStatus',
+            id: bookingId,
+            status: newStatus
+          })
+        });
+      } catch (err) {
+        console.error('Gagal sync status ke Google Sheets:', err);
+      }
+    }
+
+    // Jana pautan WhatsApp Reminder untuk pelanggan (FR09)
+    function openWhatsAppReminder(phone, name, service, date, time) {
+      const cleanPhone = String(phone).replace(/[^0-9]/g, '').replace(/^0/, '60');
+      const msg = encodeURIComponent(
+        `Hi ${name}, ini adalah peringatan mesra untuk temujanji anda di Q Beauty Saloon.\n\n` +
+        `Servis: ${service}\nTarikh: ${date}\nMasa: ${time}\n\n` +
+        `Sila balas YES untuk sahkan kehadiran atau CANCEL jika ingin batalkan. Terima kasih!`
+      );
+      window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
+    }
+
     document.getElementById('loginForm').addEventListener('submit', function(e) {
       e.preventDefault();
       if (document.getElementById('adminPass').value === 'admin123') {
@@ -265,6 +293,9 @@
         item.verificationStatus = newStatus === 'Cancelled' ? 'Rejected' : newStatus;
         localStorage.setItem('qbeauty_appointments', JSON.stringify(appointments));
 
+        // Hantar perubahan status terus ke Google Sheets
+        syncStatusToSheet(id, newStatus);
+
         if (newStatus === 'Verified') {
           const histories = getHistories();
           const alreadyExists = histories.some(h =>
@@ -307,6 +338,10 @@
           ? 'bg-red-100 text-red-700'
           : 'bg-amber-100 text-amber-700';
 
+        // Bersihkan tanda petik supaya tidak rosakkan onclick
+        const safeName = String(a.name || '').replace(/'/g, "\\'");
+        const safeService = String(a.service || '').replace(/'/g, "\\'");
+
         appBody.innerHTML += `
           <tr class="hover:bg-gray-50">
             <td class="p-3 font-medium">${a.date}<br><span class="text-xs text-gray-500">${a.time}</span></td>
@@ -315,6 +350,7 @@
             <td class="p-3 text-xs text-gray-600">${a.notes || '-'}</td>
             <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badge}">${a.status}</span></td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
+              <button onclick="openWhatsAppReminder('${a.phone}', '${safeName}', '${safeService}', '${a.date}', '${a.time}')" class="bg-green-600 hover:bg-green-700 text-white text-xs px-2.5 py-1 rounded-lg">Remind</button>
               <button onclick="updateStatus('${a.id}', 'Verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1 rounded-lg">Verify</button>
               <button onclick="updateStatus('${a.id}', 'Cancelled')" class="bg-red-600 hover:bg-red-700 text-white text-xs px-2.5 py-1 rounded-lg">Cancel</button>
             </td>
